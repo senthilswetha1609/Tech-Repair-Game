@@ -1,25 +1,41 @@
-
 <!DOCTYPE html>
 <html lang="en">
 
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
     <title>Tech Repair Game</title>
-
     <link rel="stylesheet" href="style.css">
 </head>
 
 <body>
 
-    <h1>TECH REPAIR</h1>
-    <h2>LEVEL 2 - ADVANCED REPAIR</h2>
-    <p id="score">Score: 0</p>
+    <div id="mainMenu">
+        <h1>TECH REPAIR</h1>
+        <p>Restore the machine. Save the system.</p>
+        <button id="playButton">PLAY GAME</button>
+    </div>
 
-    <p>Reconnect the components and repair the machine!</p>
-    <canvas id="gameCanvas" width="800" height="500"></canvas>
-    <button id="restartButton">RESTART GAME</button>
+    <div id="levelMenu" style="display: none;">
+    <h2>SELECT LEVEL</h2>
+
+    <button id="level1Button">LEVEL 1</button>
+    <button id="level2Button">LEVEL 2</button>
+    <button id="level3Button">LEVEL 3</button>
+    <button id="level4Button">LEVEL 4</button>
+    <button id="level5Button">LEVEL 5</button>
+
+    <button id="backButton">BACK</button>
+</div>
+
+    <div id="gameScreen" style="display: none;">
+        <h2 id="levelTitle"></h2>
+        <p id="score">Score: 0</p>
+        <canvas id="gameCanvas" width="800" height="500"></canvas>
+        <button id="menuButton">MAIN MENU</button>
+        <button id="pauseButton">PAUSE</button>
+        <button id="nextLevelButton" style="display: none;">NEXT LEVEL</button>
+    </div>
 
     <script src="game.js"></script>
 
