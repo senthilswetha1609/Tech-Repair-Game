@@ -1,5 +1,6 @@
 
 const mainMenu = document.getElementById("mainMenu");
+const settingsPanel = document.getElementById("settingsPanel");
 const levelMenu = document.getElementById("levelMenu");
 const gameScreen = document.getElementById("gameScreen");
 
@@ -14,22 +15,129 @@ let player, platforms, parts, hazards;
 let score = 0;
 let lives = 3;
 let health = 100;
+let difficulty = "medium";
 let level = 1;
 let cameraX = 0;
 let gameState = "menu";
 let animationId = null;
 let doorOpen = false;
 
-const worldWidth = 1800;
+let worldWidth = 1800;
+// ================= SOUND SYSTEM =================
+
+let audioContext = null;
+let soundEnabled = true;
+
+function initAudio() {
+    if (!audioContext) {
+        audioContext = new (window.AudioContext || window.webkitAudioContext)();
+    }
+
+    if (audioContext.state === "suspended") {
+        audioContext.resume();
+    }
+}
+
+function playSound(type) {
+    if (!soundEnabled || !audioContext || audioContext.state !== "running") return;
+
+    const oscillator = audioContext.createOscillator();
+    const gain = audioContext.createGain();
+
+    oscillator.connect(gain);
+    gain.connect(audioContext.destination);
+
+    const now = audioContext.currentTime;
+
+    if (type === "jump") {
+        oscillator.type = "sine";
+        oscillator.frequency.setValueAtTime(350, now);
+        oscillator.frequency.exponentialRampToValueAtTime(650, now + 0.12);
+        gain.gain.setValueAtTime(0.2, now);
+        gain.gain.exponentialRampToValueAtTime(0.01, now + 0.15);
+        oscillator.start(now);
+        oscillator.stop(now + 0.15);
+
+    } else if (type === "collect") {
+        oscillator.type = "sine";
+        oscillator.frequency.setValueAtTime(600, now);
+        oscillator.frequency.setValueAtTime(900, now + 0.08);
+        gain.gain.setValueAtTime(0.2, now);
+        gain.gain.exponentialRampToValueAtTime(0.01, now + 0.2);
+        oscillator.start(now);
+        oscillator.stop(now + 0.2);
+
+    } else if (type === "hit") {
+        oscillator.type = "sawtooth";
+        oscillator.frequency.setValueAtTime(180, now);
+        oscillator.frequency.exponentialRampToValueAtTime(55, now + 0.25);
+        gain.gain.setValueAtTime(0.2, now);
+        gain.gain.exponentialRampToValueAtTime(0.01, now + 0.25);
+        oscillator.start(now);
+        oscillator.stop(now + 0.25);
+
+    } else if (type === "win") {
+        oscillator.type = "sine";
+        oscillator.frequency.setValueAtTime(500, now);
+        oscillator.frequency.setValueAtTime(700, now + 0.15);
+        oscillator.frequency.setValueAtTime(950, now + 0.3);
+        gain.gain.setValueAtTime(0.2, now);
+        gain.gain.exponentialRampToValueAtTime(0.01, now + 0.5);
+        oscillator.start(now);
+        oscillator.stop(now + 0.5);
+
+    } else if (type === "gameover") {
+        oscillator.type = "triangle";
+        oscillator.frequency.setValueAtTime(350, now);
+        oscillator.frequency.exponentialRampToValueAtTime(90, now + 0.6);
+        gain.gain.setValueAtTime(0.2, now);
+        gain.gain.exponentialRampToValueAtTime(0.01, now + 0.6);
+        oscillator.start(now);
+        oscillator.stop(now + 0.6);
+    }
+}
 
 function showScreen(screen) {
     mainMenu.style.display = "none";
+    settingsPanel.style.display = "none";
+    characterMenu.style.display = "none";
     levelMenu.style.display = "none";
     gameScreen.style.display = "none";
+
     screen.style.display = "block";
 }
 
 document.getElementById("playButton").onclick = () => {
+    initAudio();
+    showScreen(characterMenu);
+};
+document.getElementById("settingsButton").onclick = () => {
+    showScreen(settingsPanel);
+};
+
+document.getElementById("settingsBackButton").onclick = () => {
+    showScreen(mainMenu);
+};
+const characterMenu = document.getElementById("characterMenu");
+const characterAvatar = document.getElementById("characterAvatar");
+
+let selectedCharacter = "🤖";
+
+document.querySelectorAll(".character-option").forEach(button => {
+    button.onclick = () => {
+        selectedCharacter = button.dataset.character;
+        characterAvatar.textContent = selectedCharacter;
+    };
+});
+
+document.getElementById("confirmCharacterButton").onclick = () => {
+    const playerName = document.getElementById("playerName").value.trim();
+
+    if (playerName === "") {
+        alert("Please enter your player name!");
+        return;
+    }
+
     showScreen(levelMenu);
 };
 
@@ -53,18 +161,40 @@ pauseButton.addEventListener("click", function () {
         pauseButton.textContent = "PAUSE";
     }
 });
-document.getElementById("level1Button").onclick = () => startLevel(1);
-document.getElementById("level2Button").onclick = () => startLevel(2);
-document.getElementById("level3Button").onclick = () => startLevel(3);
-document.getElementById("level4Button").onclick = () => startLevel(4);
-document.getElementById("level5Button").onclick = () => startLevel(5);
+let unlockedLevel = Number(localStorage.getItem("techRepairUnlockedLevel")) || 1;
+
+function renderLevelGrid() {
+    const levelGrid = document.getElementById("levelGrid");
+
+    levelGrid.innerHTML = "";
+
+    for (let i = 1; i <= 50; i++) {
+        const button = document.createElement("button");
+
+        button.className = "level-button";
+
+        if (i <= unlockedLevel) {
+            button.textContent = "LEVEL " + i;
+            button.onclick = () => startLevel(i);
+        } else {
+            button.textContent = "🔒 " + i;
+            button.disabled = true;
+            button.classList.add("locked");
+        }
+
+        levelGrid.appendChild(button);
+    }
+}
+
+renderLevelGrid();
 document.getElementById("nextLevelButton").onclick = () => {
-    if (level < 5) {
+    if (level < 50) {
         startLevel(level + 1);
     } else {
         showScreen(levelMenu);
     }
 };
+
 window.addEventListener("keydown", event => {
     keys[event.code] = true;
 
@@ -82,6 +212,7 @@ function startLevel(selectedLevel) {
     cancelAnimationFrame(animationId);
 
     level = selectedLevel;
+    worldWidth = 1800 + Math.max(0, level - 5) * 240;
     score = 0;
     lives = 3;
     health = 100;
@@ -89,6 +220,8 @@ function startLevel(selectedLevel) {
     doorOpen = false;
     gameState = "playing";
     document.getElementById("nextLevelButton").style.display = "none";
+    document.getElementById("completionPanel").style.display = "none";
+    document.getElementById("gameOverPanel").style.display = "none";
 
     player = {
         x: 70,
@@ -97,97 +230,226 @@ function startLevel(selectedLevel) {
         height: 42,
         vx: 0,
         vy: 0,
-       speed: 8,
+       speed:6,
         jumpPower: -12,
         grounded: false
     };
 
-    if (level === 3) {
-    // LEVEL 3 - CYBER CITY
-    platforms = [
+const levelLayouts = {
+    1: [
+        { x: 0, y: 450, w: 500, h: 50 },
+        { x: 580, y: 450, w: 500, h: 50 },
+        { x: 1160, y: 450, w: 640, h: 50 },
+        { x: 180, y: 370, w: 130, h: 18 },
+        { x: 420, y: 300, w: 120, h: 18 },
+        { x: 760, y: 360, w: 140, h: 18 },
+        { x: 1050, y: 290, w: 130, h: 18 },
+        { x: 1400, y: 350, w: 150, h: 18 }
+    ],
+
+    2: [
+        { x: 0, y: 450, w: 300, h: 50 },
+        { x: 380, y: 450, w: 300, h: 50 },
+        { x: 760, y: 450, w: 300, h: 50 },
+        { x: 1140, y: 450, w: 660, h: 50 },
+        { x: 100, y: 360, w: 100, h: 18 },
+        { x: 300, y: 300, w: 110, h: 18 },
+        { x: 540, y: 370, w: 100, h: 18 },
+        { x: 700, y: 290, w: 120, h: 18 },
+        { x: 950, y: 350, w: 110, h: 18 },
+        { x: 1250, y: 280, w: 130, h: 18 },
+        { x: 1530, y: 350, w: 120, h: 18 }
+    ],
+
+    3: [
         { x: 0, y: 450, w: 400, h: 50 },
         { x: 460, y: 450, w: 300, h: 50 },
         { x: 820, y: 450, w: 330, h: 50 },
         { x: 1210, y: 450, w: 590, h: 50 },
-
         { x: 180, y: 360, w: 110, h: 18 },
         { x: 390, y: 300, w: 120, h: 18 },
         { x: 650, y: 350, w: 120, h: 18 },
         { x: 900, y: 290, w: 130, h: 18 },
         { x: 1170, y: 345, w: 120, h: 18 },
         { x: 1400, y: 285, w: 150, h: 18 }
-    ];
-} else {
-    // OTHER LEVELS
-    platforms = [
-        { x: 0, y: 450, w: 400, h: 50 },
-        { x: 460, y: 450, w: 300, h: 50 },
-        { x: 820, y: 450, w: 330, h: 50 },
-        { x: 1210, y: 450, w: 590, h: 50 },
-        { x: 220, y: 350, w: 130, h: 18 },
-        { x: 540, y: 340, w: 150, h: 18 },
-        { x: 900, y: 350, w: 150, h: 18 },
-        { x: 1300, y: 330, w: 160, h: 18 }
-    ];
+    ],
+
+    4: [
+        { x: 0, y: 450, w: 250, h: 50 },
+        { x: 330, y: 450, w: 220, h: 50 },
+        { x: 630, y: 450, w: 220, h: 50 },
+        { x: 930, y: 450, w: 220, h: 50 },
+        { x: 1230, y: 450, w: 570, h: 50 },
+        { x: 100, y: 350, w: 100, h: 18 },
+        { x: 280, y: 280, w: 100, h: 18 },
+        { x: 500, y: 350, w: 100, h: 18 },
+        { x: 730, y: 270, w: 110, h: 18 },
+        { x: 1000, y: 350, w: 100, h: 18 },
+        { x: 1190, y: 270, w: 110, h: 18 },
+        { x: 1450, y: 340, w: 130, h: 18 }
+    ] ,
+    5: [
+    { x: 0, y: 450, w: 220, h: 50 },
+    { x: 290, y: 450, w: 220, h: 50 },
+    { x: 590, y: 450, w: 220, h: 50 },
+    { x: 890, y: 450, w: 220, h: 50 },
+    { x: 1190, y: 450, w: 220, h: 50 },
+    { x: 1490, y: 450, w: 310, h: 50 },
+
+    { x: 100, y: 360, w: 100, h: 18 },
+    { x: 260, y: 290, w: 100, h: 18 },
+    { x: 440, y: 350, w: 110, h: 18 },
+    { x: 620, y: 270, w: 100, h: 18 },
+    { x: 800, y: 340, w: 110, h: 18 },
+    { x: 980, y: 260, w: 100, h: 18 },
+    { x: 1160, y: 340, w: 110, h: 18 },
+    { x: 1340, y: 270, w: 100, h: 18 },
+    { x: 1530, y: 350, w: 110, h: 18 },
+    { x: 1690, y: 280, w: 100, h: 18 }
+], 
+
+};
+function generateAdvancedLevel(level) {
+    const newPlatforms = [];
+
+    const gap = Math.max(75, 150 - level);
+    const platformWidth = Math.max(90, 150 - level);
+    const worldEnd = worldWidth - 90;
+
+    // Ground platforms
+    let x = 0;
+
+    while (x < worldEnd) {
+        const width = Math.min(platformWidth + 100, worldEnd - x);
+
+        newPlatforms.push({
+            x: x,
+            y: 450,
+            w: width,
+            h: 50
+        });
+
+        x += width + gap;
+    }
+
+
+// Elevated platforms - 10 different layouts
+const layouts = [
+    { spacing: 180, heights: [350, 310, 350, 300], widths: [130, 110, 140, 120] },
+    { spacing: 160, heights: [340, 290, 350, 310], widths: [120, 140, 110, 130] },
+    { spacing: 200, heights: [360, 320, 280, 340], widths: [150, 120, 130, 110] },
+    { spacing: 170, heights: [330, 360, 300, 350], widths: [110, 150, 120, 140] },
+    { spacing: 190, heights: [350, 300, 340, 310], widths: [140, 110, 150, 120] },
+    { spacing: 150, heights: [360, 330, 290, 350], widths: [120, 130, 110, 140] },
+    { spacing: 210, heights: [320, 280, 350, 310], widths: [150, 130, 120, 140] },
+    { spacing: 175, heights: [300, 350, 320, 360], widths: [110, 140, 130, 150] },
+    { spacing: 185, heights: [340, 300, 360, 280], widths: [130, 150, 110, 120] },
+    { spacing: 165, heights: [350, 320, 290, 340], widths: [140, 120, 150, 110] }
+];
+
+const layout = layouts[(level - 6) % layouts.length];
+
+for (let i = 0; i < Math.ceil(worldWidth / layout.spacing); i++) {
+    newPlatforms.push({
+        x: 100 + i * layout.spacing,
+        y: layout.heights[i % layout.heights.length],
+        w: layout.widths[i % layout.widths.length],
+        h: 18
+    });
 }
- if (level === 3) {
-    // LEVEL 3 - CYBER CITY
-    parts = [
-        { x: 235, y: 325, collected: false },
-        { x: 450, y: 265, collected: false },
-        { x: 710, y: 315, collected: false },
-        { x: 965, y: 255, collected: false },
-        { x: 1230, y: 310, collected: false },
-        { x: 1475, y: 250, collected: false }
-    ];
-} else {
-    parts = [
-        { x: 245, y: 315, collected: false },
-        { x: 315, y: 315, collected: false },
-        { x: 565, y: 305, collected: false },
-        { x: 655, y: 305, collected: false },
-        { x: 925, y: 315, collected: false },
-        { x: 1020, y: 315, collected: false },
-        { x: 1330, y: 295, collected: false },
-        { x: 1430, y: 295, collected: false }
-    ];
+
+    return newPlatforms;
 }
-if (level === 1) {
-    hazards = [
-        { x: 390, y: 425, w: 45, h: 25, min: 380, max: 450, speed: 2 },
-        { x: 760, y: 425, w: 45, h: 25, min: 760, max: 810, speed: 2.5 },
-        { x: 1150, y: 425, w: 45, h: 25, min: 1150, max: 1200, speed: 2.8 }
-    ];
-} else if (level === 2) {
-    hazards = [
-        { x: 390, y: 425, w: 45, h: 25, min: 380, max: 450, speed: 3 },
-        { x: 760, y: 425, w: 45, h: 25, min: 760, max: 810, speed: 3.5 },
-        { x: 1150, y: 425, w: 45, h: 25, min: 1150, max: 1200, speed: 4 },
-        { x: 1450, y: 425, w: 45, h: 25, min: 1430, max: 1510, speed: 4 }
-    ];
-} else if (level === 3) {
-    hazards = [
-        { x: 390, y: 425, w: 45, h: 25, min: 380, max: 450, speed: 4 },
-        { x: 760, y: 425, w: 45, h: 25, min: 760, max: 810, speed: 4.5 },
-        { x: 1150, y: 425, w: 45, h: 25, min: 1150, max: 1200, speed: 5 },
-        { x: 1450, y: 425, w: 45, h: 25, min: 1430, max: 1510, speed: 5 }
-    ];
-} else if (level === 4) {
-    hazards = [
-        { x: 390, y: 425, w: 45, h: 25, min: 380, max: 450, speed: 5 },
-        { x: 760, y: 425, w: 45, h: 25, min: 760, max: 810, speed: 5 },
-        { x: 1150, y: 425, w: 45, h: 25, min: 1150, max: 1200, speed: 5.5 },
-        { x: 1450, y: 425, w: 45, h: 25, min: 1430, max: 1510, speed: 5.5 }
-    ];
+if (level <= 5) {
+    platforms = levelLayouts[level];
 } else {
-    hazards = [
-        { x: 390, y: 425, w: 45, h: 25, min: 380, max: 450, speed: 6 },
-        { x: 760, y: 425, w: 45, h: 25, min: 760, max: 810, speed: 6 },
-        { x: 1150, y: 425, w: 45, h: 25, min: 1150, max: 1200, speed: 6 },
-        { x: 1450, y: 425, w: 45, h: 25, min: 1430, max: 1510, speed: 6 }
-    ];
+    platforms = generateAdvancedLevel(level);
 }
-    
+parts = platforms
+    .filter(platform => platform.y < 450)
+    .flatMap(platform => [
+        {
+            x: platform.x + platform.w * 0.35,
+            y: platform.y - 10,
+            collected: false
+        },
+        {
+            x: platform.x + platform.w * 0.70,
+            y: platform.y - 10,
+            collected: false
+        }
+    ]);
+hazards = [];
+
+if (level <= 4) {
+    // Keep the original hazards for Levels 1–4
+    if (level === 1) {
+        hazards = [
+            { x: 390, y: 425, w: 45, h: 25, min: 380, max: 450, speed: 2 },
+            { x: 760, y: 425, w: 45, h: 25, min: 760, max: 810, speed: 2.5 },
+            { x: 1150, y: 425, w: 45, h: 25, min: 1150, max: 1200, speed: 2.8 }
+        ];
+    } else if (level === 2) {
+        hazards = [
+            { x: 390, y: 425, w: 45, h: 25, min: 380, max: 450, speed: 3 },
+            { x: 760, y: 425, w: 45, h: 25, min: 760, max: 810, speed: 3.5 },
+            { x: 1150, y: 425, w: 45, h: 25, min: 1150, max: 1200, speed: 4 },
+            { x: 1450, y: 425, w: 45, h: 25, min: 1430, max: 1510, speed: 4 }
+        ];
+    } else if (level === 3) {
+        hazards = [
+            { x: 390, y: 425, w: 45, h: 25, min: 380, max: 450, speed: 4 },
+            { x: 760, y: 425, w: 45, h: 25, min: 760, max: 810, speed: 4.5 },
+            { x: 1150, y: 425, w: 45, h: 25, min: 1150, max: 1200, speed: 5 },
+            { x: 1450, y: 425, w: 45, h: 25, min: 1430, max: 1510, speed: 5 }
+        ];
+    } else {
+        hazards = [
+            { x: 390, y: 425, w: 45, h: 25, min: 380, max: 450, speed: 5 },
+            { x: 760, y: 425, w: 45, h: 25, min: 760, max: 810, speed: 5 },
+            { x: 1150, y: 425, w: 45, h: 25, min: 1150, max: 1200, speed: 5.5 },
+            { x: 1450, y: 425, w: 45, h: 25, min: 1430, max: 1510, speed: 5.5 }
+        ];
+    }
+} else {
+    const hazardSpeed = Math.min(6, 2.5 + level * 0.08);
+const hazardSpacing = Math.max(350, 600 - level * 4);
+
+for (let x = 500; x < worldWidth - 250; x += hazardSpacing) {
+        hazards.push({
+            x: x,
+            y: 425,
+            w: 45,
+            h: 25,
+            min: x - 50,
+            max: x + 80,
+            speed: hazardSpeed
+        });
+    }
+}
+    // APPLY SELECTED DIFFICULTY
+const difficultySettings = {
+    easy: {
+        playerSpeed: 11,
+        hazardMultiplier: 0.75
+    },
+    medium: {
+        playerSpeed: 10,
+        hazardMultiplier: 1
+    },
+    hard: {
+        playerSpeed: 9,
+        hazardMultiplier: 1.25
+    }
+};
+
+const selectedDifficulty = difficultySettings[difficulty];
+
+player.speed = selectedDifficulty.playerSpeed;
+
+hazards.forEach(hazard => {
+    hazard.speed *= selectedDifficulty.hazardMultiplier;
+});
 const levelNames = {
     1: "TECH REPAIR // BEGINNER",
     2: "TECH REPAIR // ADVANCED",
@@ -196,7 +458,7 @@ const levelNames = {
     5: "TECH REPAIR // FINAL MISSION"
 };
 
-levelTitle.textContent = levelNames[level];
+levelTitle.textContent = levelNames[level] || "TECH REPAIR // LEVEL " + level;
 
     showScreen(gameScreen);
     updateScore();
@@ -228,6 +490,7 @@ function update() {
     if ((keys["Space"] || keys["ArrowUp"] || keys["KeyW"]) &&
         player.grounded) {
         player.vy = player.jumpPower;
+        playSound("jump");
         player.grounded = false;
     }
 
@@ -277,27 +540,68 @@ function update() {
             player.y < part.y + 18 &&
             player.y + player.height > part.y - 18) {
             part.collected = true;
+            playSound("collect");
             score += 100;
             updateScore();
         }
     }
 
     const collected = parts.filter(p => p.collected).length;
-    const requiredParts = level === 1 ? 3 : level === 2 ? 5 : level === 3 ? 6 : level === 4 ? 7 : 8;    doorOpen = collected >= requiredParts;
-
+    const requiredParts = Math.min(parts.length, 3 + level * 2);
+    doorOpen = collected >= requiredParts;
    if (
     doorOpen &&
-    player.x + player.width > 1690 &&
-    player.x < 1800 &&
+    player.x + player.width > worldWidth - 110 &&
+    player.x < worldWidth &&
     player.y + player.height > 350
-) {
+) 
+{
     gameState = "won";
+    playSound("win");
+
+    const completionPanel = document.getElementById("completionPanel");
+
+    completionPanel.style.display = "block";
+    document.getElementById("completionNextButton").style.display =
+    level < 50 ? "inline-block" : "none";
+
+    document.getElementById("completedLevelText").textContent =
+        "Level " + level + " completed!";
+
+    document.getElementById("completedScoreText").textContent =
+        "Your Score: " + score;
+
+    const collectedParts = parts.filter(p => p.collected).length;
+
+    document.getElementById("completedPartsText").textContent =
+        "Tech Parts: " + collectedParts + "/" + parts.length;
+
+    document.getElementById("nextLevelButton").style.display = "none";
+
+    if (level >= unlockedLevel && level < 50) {
+        unlockedLevel = level + 1;
+        localStorage.setItem("techRepairUnlockedLevel", unlockedLevel);
+    }
+
+    renderLevelGrid();
 }
 
+if (health <= 0) {
+    gameState = "lost";
+
+    document.getElementById("gameOverPanel").style.display = "block";
+
+    document.getElementById("gameOverScore").textContent =
+        "Final Score: " + score;
+
+    document.getElementById("nextLevelButton").style.display = "none";
+}
     cameraX = Math.max(0, Math.min(worldWidth - canvas.width, player.x - 300));
+
 }
 
 function loseLife() {
+    playSound("hit");
     health = Math.max(0, health - 25);
 
     player.x = 70;
@@ -308,16 +612,33 @@ function loseLife() {
 
     cameraX = 0;
 
-  if (health <= 0) {
+if (health <= 0 && gameState !== "lost") {
     gameState = "lost";
+    playSound("gameover");
 }
     updateScore();
 }
 
+
 function drawBackground() {
+    const themes = [
+        { top: "#09182c", bottom: "#142e43", grid: "#1b4057", building: "#24465b" },
+        { top: "#180d35", bottom: "#351b55", grid: "#573477", building: "#44245f" },
+        { top: "#061f25", bottom: "#10434a", grid: "#17616a", building: "#14515a" },
+        { top: "#301324", bottom: "#59263b", grid: "#843b54", building: "#682b43" },
+        { top: "#101b3d", bottom: "#263c70", grid: "#3c5d9c", building: "#304b80" },
+        { top: "#29200d", bottom: "#51401b", grid: "#80652b", building: "#68501d" },
+        { top: "#092b28", bottom: "#155b4b", grid: "#24856a", building: "#1b6b55" },
+        { top: "#260d3d", bottom: "#4d1c68", grid: "#74368f", building: "#5b2878" },
+        { top: "#10252d", bottom: "#28505b", grid: "#397483", building: "#2c5e6b" },
+        { top: "#260d12", bottom: "#591c27", grid: "#853344", building: "#692735" }
+    ];
+
+    const theme = themes[Math.floor((level - 1) / 5) % themes.length];
+
     const gradient = ctx.createLinearGradient(0, 0, 0, 500);
-    gradient.addColorStop(0, "#09182c");
-    gradient.addColorStop(1, "#142e43");
+    gradient.addColorStop(0, theme.top);
+    gradient.addColorStop(1, theme.bottom);
 
     ctx.fillStyle = gradient;
     ctx.fillRect(0, 0, 800, 500);
@@ -326,17 +647,23 @@ function drawBackground() {
     ctx.translate(-cameraX * 0.3, 0);
 
     for (let x = 0; x < worldWidth; x += 80) {
-        ctx.fillStyle = "#1b4057";
+        ctx.fillStyle = theme.grid;
         ctx.fillRect(x, 100, 2, 350);
     }
 
-    ctx.fillStyle = "#24465b";
     for (let x = 0; x < worldWidth; x += 180) {
+        ctx.fillStyle = theme.building;
         ctx.fillRect(x, 130, 90, 45);
+
+        ctx.fillStyle = theme.grid;
+        ctx.fillRect(x + 12, 140, 8, 8);
+        ctx.fillRect(x + 32, 140, 8, 8);
+        ctx.fillRect(x + 52, 140, 8, 8);
     }
 
     ctx.restore();
 }
+
 
 function drawPlatforms() {
     for (const p of platforms) {
@@ -354,6 +681,7 @@ function drawPlatforms() {
 }
 
 
+
 function drawPlayer() {
     const x = player.x - cameraX;
     const y = player.y;
@@ -361,17 +689,28 @@ function drawPlayer() {
     const moving = Math.abs(player.vx) > 0;
     const jumping = !player.grounded;
 
-    const frame = moving ? Math.sin(Date.now() / 75) : 0;
-    const legSwing = moving ? frame * 6 : 0;
-    const armSwing = moving ? frame * 4 : 0;
+    const time = Date.now();
+
+    const frame = moving ? Math.sin(time / 75) : 0;
+    const legSwing = moving && !jumping ? frame * 6 : 0;
+    const armSwing = moving && !jumping ? frame * 5 : 0;
+
+    const bounce = moving && !jumping
+        ? Math.abs(Math.sin(time / 75)) * 3
+        : 0;
+
+    const bodyY = y + (jumping ? -2 : -bounce);
 
     // Character shadow
+    ctx.save();
+    ctx.globalAlpha = jumping ? 0.25 : 0.6;
     ctx.fillStyle = "#06101b";
     ctx.fillRect(x + 2, y + 40, 30, 5);
+    ctx.restore();
 
     // Backpack
     ctx.fillStyle = "#ff9f32";
-    ctx.fillRect(x - 5, y + 14, 9, 20);
+    ctx.fillRect(x - 5, bodyY + 14, 9, 20);
 
     // Legs
     ctx.fillStyle = "#246da3";
@@ -380,23 +719,34 @@ function drawPlayer() {
         ctx.fillRect(x + 5, y + 29, 10, 11);
         ctx.fillRect(x + 20, y + 26, 10, 12);
     } else {
-        ctx.fillRect(x + 5, y + 27 + legSwing, 9, 14);
-        ctx.fillRect(x + 20, y + 27 - legSwing, 9, 14);
+        ctx.fillRect(x + 5, bodyY + 27 + legSwing, 9, 14);
+        ctx.fillRect(x + 20, bodyY + 27 - legSwing, 9, 14);
     }
 
     // Boots
     ctx.fillStyle = "#101c2c";
-    ctx.fillRect(x + 3, y + 38 + (jumping ? -2 : legSwing), 12, 5);
-    ctx.fillRect(x + 19, y + 38 + (jumping ? 0 : -legSwing), 12, 5);
+    ctx.fillRect(x + 3, bodyY + 38 + (jumping ? -2 : legSwing), 12, 5);
+    ctx.fillRect(x + 19, bodyY + 38 + (jumping ? 0 : -legSwing), 12, 5);
 
     // Body
     ctx.fillStyle = "#00bde8";
-    ctx.fillRect(x + 3, y + 12, 27, 19);
+    ctx.fillRect(x + 3, bodyY + 12, 27, 19);
 
-    // Chest light
-    ctx.fillStyle = "#d9ffff";
-    ctx.fillRect(x + 17, y + 19, 6, 5);
+    // CYBER CHEST GLOW
+ctx.save();
 
+const pulse = 18 + Math.sin(time / 120) * 8;
+
+ctx.shadowBlur = pulse;
+ctx.shadowColor = "#00ffff";
+
+ctx.fillStyle = "#00ffff";
+ctx.fillRect(x + 14, bodyY + 16, 12, 10);
+
+ctx.fillStyle = "#ffffff";
+ctx.fillRect(x + 17, bodyY + 18, 6, 6);
+
+ctx.restore();
     // Arms
     ctx.fillStyle = "#f2c49b";
 
@@ -404,22 +754,23 @@ function drawPlayer() {
         ctx.fillRect(x - 1, y + 7, 7, 13);
         ctx.fillRect(x + 27, y + 7, 7, 13);
     } else {
-        ctx.fillRect(x - 2, y + 17 + armSwing, 6, 13);
-        ctx.fillRect(x + 29, y + 17 - armSwing, 6, 13);
+        ctx.fillRect(x - 2, bodyY + 17 + armSwing, 6, 13);
+        ctx.fillRect(x + 29, bodyY + 17 - armSwing, 6, 13);
     }
 
     // Head
     ctx.fillStyle = "#f2c49b";
-    ctx.fillRect(x + 7, y, 19, 15);
+    ctx.fillRect(x + 7, bodyY, 19, 15);
 
     // Helmet
     ctx.fillStyle = "#d7e8f2";
-    ctx.fillRect(x + 5, y - 4, 23, 7);
+    ctx.fillRect(x + 5, bodyY - 4, 23, 7);
 
     // Helmet visor
     ctx.fillStyle = "#102b49";
-    ctx.fillRect(x + 17, y + 5, 9, 5);
+    ctx.fillRect(x + 17, bodyY + 5, 9, 5);
 }
+
 
 
 function drawParts() {
@@ -428,35 +779,83 @@ function drawParts() {
 
         const x = part.x - cameraX;
 
+        // Floating animation
+        const floatY = Math.sin(Date.now() / 250 + part.x) * 5;
+        const animatedY = part.y + floatY;
+
+        // Pulsing glow
+        const glow = 15 + Math.sin(Date.now() / 150) * 8;
+
         ctx.save();
-        ctx.shadowBlur = 15;
+
+        ctx.shadowBlur = glow;
         ctx.shadowColor = "#ffe66d";
 
         ctx.fillStyle = "#ffe66d";
-        ctx.fillRect(x - 10, part.y - 10, 20, 20);
+        ctx.fillRect(x - 10, animatedY - 10, 20, 20);
 
         ctx.fillStyle = "#fff8c7";
-        ctx.fillRect(x - 4, part.y - 4, 8, 8);
+        ctx.fillRect(x - 4, animatedY - 4, 8, 8);
 
         ctx.restore();
     }
 }
 
+
 function drawHazards() {
-    for (const h of hazards) {
+    for (let i = 0; i < hazards.length; i++) {
+        const h = hazards[i];
         const x = h.x - cameraX;
+        const type = (level + i) % 4;
 
-        ctx.fillStyle = "#ff435e";
-        ctx.fillRect(x, h.y, h.w, h.h);
+        ctx.save();
 
-        ctx.fillStyle = "#ff9a8a";
-        ctx.fillRect(x + 8, h.y + 5, 10, 5);
-        ctx.fillRect(x + 28, h.y + 5, 10, 5);
+        if (type === 0) {
+            // Red energy block
+            ctx.fillStyle = "#ff294f";
+            ctx.fillRect(x, h.y, h.w, h.h);
+
+            ctx.fillStyle = "#ff9a8a";
+            ctx.fillRect(x + 8, h.y + 5, 10, 5);
+            ctx.fillRect(x + 28, h.y + 5, 10, 5);
+
+        } else if (type === 1) {
+            // Electric spikes
+            ctx.fillStyle = "#ffb52e";
+            ctx.beginPath();
+            ctx.moveTo(x, h.y + h.h);
+            ctx.lineTo(x + h.w / 2, h.y);
+            ctx.lineTo(x + h.w, h.y + h.h);
+            ctx.closePath();
+            ctx.fill();
+
+            ctx.fillStyle = "#fff0a0";
+            ctx.fillRect(x + 19, h.y + 12, 7, 8);
+
+        } else if (type === 2) {
+            // Purple laser barrier
+            ctx.fillStyle = "#a855f7";
+            ctx.fillRect(x, h.y + 5, h.w, 15);
+
+            ctx.fillStyle = "#e9b8ff";
+            ctx.fillRect(x + 5, h.y + 9, h.w - 10, 5);
+
+        } else {
+            // Green cyber obstacle
+            ctx.fillStyle = "#00d69a";
+            ctx.fillRect(x, h.y, h.w, h.h);
+
+            ctx.fillStyle = "#b5ffe8";
+            ctx.fillRect(x + 6, h.y + 5, h.w - 12, 4);
+            ctx.fillRect(x + 6, h.y + 15, h.w - 12, 4);
+        }
+
+        ctx.restore();
     }
 }
 
 function drawDoor() {
-    const x = 1710 - cameraX;
+    const x = worldWidth - 90 - cameraX;
 
     ctx.fillStyle = doorOpen ? "#00ff99" : "#a52e46";
     ctx.fillRect(x, 350, 65, 100);
@@ -474,9 +873,30 @@ function drawDoor() {
     ctx.textAlign = "center";
     ctx.fillText(doorOpen ? "OPEN" : "LOCKED", x + 32, 340);
 }
+function drawCyberParticles() {
+    const time = Date.now();
 
+    for (let i = 0; i < 35; i++) {
+        const x = (i * 97 + time * 0.025) % canvas.width;
+        const y = (i * 53) % canvas.height +
+                  Math.sin(time / 700 + i) * 12;
+
+        ctx.save();
+        ctx.globalAlpha = 0.5;
+        ctx.fillStyle = "#00d9ff";
+        ctx.shadowBlur = 12;
+        ctx.shadowColor = "#00d9ff";
+
+        ctx.beginPath();
+        ctx.arc(x, y, 2, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.restore();
+    }
+}
 function drawWorld() {
     drawBackground();
+    drawCyberParticles();
 
     ctx.save();
     drawPlatforms();
@@ -491,7 +911,7 @@ function drawWorld() {
     ctx.textAlign = "left";
     ctx.fillText("MOVE: A/D or ARROWS   JUMP: SPACE", 15, 25);
 
-    const needed = level === 1 ? 3 : level === 2 ? 5 : level === 3 ? 6 : level === 4 ? 7 : 8;
+    const needed = Math.min(parts.length, 3 + level * 2);
     const collected = parts.filter(p => p.collected).length;
 
     ctx.fillStyle = "#ffe66d";
@@ -519,7 +939,7 @@ function drawEndScreen() {
     ctx.fillText("Use MAIN MENU to play again", 400, 315);
 
     const nextButton = document.getElementById("nextLevelButton");
-if (gameState === "won" && level < 5) {
+if (gameState === "won" && level < 50)  {
     nextButton.style.display = "inline-block";
     nextButton.textContent = "NEXT LEVEL";
 } else {
@@ -552,3 +972,90 @@ function gameLoop() {
 
     animationId = requestAnimationFrame(gameLoop);
 }
+
+document.getElementById("completionNextButton").onclick = () => {
+    if (level < 50) {
+        startLevel(level + 1);
+    }
+};
+document.getElementById("retryButton").onclick = () => {
+    startLevel(level);
+};
+
+document.getElementById("gameOverMenuButton").onclick = () => {
+    document.getElementById("menuButton").click();
+};
+function updateSoundButtons() {
+    const text = soundEnabled ? "🔊 SOUND ON" : "🔇 SOUND OFF";
+
+    document.getElementById("soundButton").textContent = text;
+    document.getElementById("settingsSoundButton").textContent = text;
+}
+
+document.getElementById("soundButton").onclick = () => {
+    soundEnabled = !soundEnabled;
+    updateSoundButtons();
+};
+
+document.getElementById("settingsSoundButton").onclick = () => {
+    soundEnabled = !soundEnabled;
+    updateSoundButtons();
+};
+document.getElementById("easyButton").onclick = () => {
+    difficulty = "easy";
+    updateDifficultyButtons();
+};
+
+document.getElementById("mediumButton").onclick = () => {
+    difficulty = "medium";
+    updateDifficultyButtons();
+};
+
+document.getElementById("hardButton").onclick = () => {
+    difficulty = "hard";
+    updateDifficultyButtons();
+};
+
+function updateDifficultyButtons() {
+    document.getElementById("easyButton").style.background =
+        difficulty === "easy" ? "#00a8d6" : "#063b65";
+
+    document.getElementById("mediumButton").style.background =
+        difficulty === "medium" ? "#00a8d6" : "#063b65";
+
+    document.getElementById("hardButton").style.background =
+        difficulty === "hard" ? "#00a8d6" : "#063b65";
+
+        document.getElementById("currentDifficultyText").textContent =
+    "Difficulty: " + difficulty.toUpperCase();
+}
+
+updateDifficultyButtons();
+// PAUSE MENU CONTROLS
+
+document.getElementById("pauseButton").onclick = () => {
+    if (gameState === "playing") {
+        gameState = "paused";
+        document.getElementById("pausePanel").style.display = "block";
+    }
+};
+
+document.getElementById("resumeButton").onclick = () => {
+    document.getElementById("pausePanel").style.display = "none";
+    gameState = "playing";
+};
+
+document.getElementById("restartPauseButton").onclick = () => {
+    document.getElementById("pausePanel").style.display = "none";
+    startLevel(level);
+};
+
+document.getElementById("pauseSettingsButton").onclick = () => {
+    document.getElementById("pausePanel").style.display = "none";
+    showScreen(settingsPanel);
+};
+
+document.getElementById("pauseMenuButton").onclick = () => {
+    document.getElementById("pausePanel").style.display = "none";
+    showScreen(mainMenu);
+};

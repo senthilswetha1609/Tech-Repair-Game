@@ -14,28 +14,109 @@
         <h1>TECH REPAIR</h1>
         <p>Restore the machine. Save the system.</p>
         <button id="playButton">PLAY GAME</button>
+        <button id="settingsButton">⚙️ SETTINGS</button>
     </div>
+    <div id="settingsPanel" style="display: none;">
+    <h1>⚙️ GAME SETTINGS</h1>
+
+    <p>Sound Effects</p>
+    <p>Game Difficulty</p>
+
+<div id="difficultyOptions">
+    <button id="easyButton">EASY</button>
+    <button id="mediumButton">MEDIUM</button>
+    <button id="hardButton">HARD</button>
+</div>
+    <button id="settingsSoundButton">🔊 SOUND ON</button>
+
+    <p>Game Controls</p>
+    <p>MOVE: A / D or Arrow Keys</p>
+    <p>JUMP: SPACE / W / Arrow Up</p>
+    <div id="playerInfo">
+    <h2>PLAYER INFORMATION</h2>
+
+    <p>Player: Tech Repair Agent</p>
+    <p>Mission: Restore the machine</p>
+    <p>Total Levels: 50</p>
+    <p id="currentDifficultyText">Difficulty: MEDIUM</p>
+</div>
+
+    <button id="settingsBackButton">BACK TO MENU</button>
+</div>
+
+    
+<div id="characterMenu" style="display: none;">
+    <h2>CREATE YOUR CHARACTER</h2>
+
+    <div class="character-preview">
+        <div id="characterAvatar">🤖</div>
+    </div>
+
+    <label for="playerName">PLAYER NAME</label>
+    <input
+        type="text"
+        id="playerName"
+        placeholder="Enter your name"
+        maxlength="15"
+    >
+
+    <h3>CHOOSE YOUR CHARACTER</h3>
+
+    <div class="character-options">
+        <button class="character-option" data-character="🤖">🤖</button>
+        <button class="character-option" data-character="🧑‍🚀">🧑‍🚀</button>
+        <button class="character-option" data-character="🥷">🥷</button>
+        <button class="character-option" data-character="🧑‍🔧">🧑‍🔧</button>
+    </div>
+
+    <button id="confirmCharacterButton">CONTINUE</button>
+</div>
 
     <div id="levelMenu" style="display: none;">
     <h2>SELECT LEVEL</h2>
 
-    <button id="level1Button">LEVEL 1</button>
-    <button id="level2Button">LEVEL 2</button>
-    <button id="level3Button">LEVEL 3</button>
-    <button id="level4Button">LEVEL 4</button>
-    <button id="level5Button">LEVEL 5</button>
-
+<div id="levelGrid" class="level-grid"></div>
     <button id="backButton">BACK</button>
 </div>
 
-    <div id="gameScreen" style="display: none;">
-        <h2 id="levelTitle"></h2>
-        <p id="score">Score: 0</p>
-        <canvas id="gameCanvas" width="800" height="500"></canvas>
-        <button id="menuButton">MAIN MENU</button>
-        <button id="pauseButton">PAUSE</button>
-        <button id="nextLevelButton" style="display: none;">NEXT LEVEL</button>
+   
+<div id="gameScreen" style="display: none;">
+    <h2 id="levelTitle"></h2>
+    <p id="score">Score: 0</p>
+
+    <canvas id="gameCanvas" width="800" height="500"></canvas>
+
+    <div id="completionPanel" style="display: none;">
+        <h1>LEVEL COMPLETED!</h1>
+        <p id="completedLevelText"></p>
+        <p id="completedScoreText"></p>
+        <p id="completedPartsText"></p>
+        <button id="completionNextButton">NEXT LEVEL</button>
     </div>
+
+<div id="gameOverPanel" style="display: none;">
+    <h1>GAME OVER</h1>
+    <p>Mission Failed!</p>
+    <p id="gameOverScore"></p>
+    <button id="retryButton">RETRY LEVEL</button>
+    <button id="gameOverMenuButton">MAIN MENU</button>
+</div>
+
+
+    <button id="menuButton">MAIN MENU</button>
+    <button id="pauseButton">PAUSE</button>
+    <div id="pausePanel" style="display: none;">
+    <h1>GAME PAUSED</h1>
+
+    <button id="resumeButton">RESUME</button>
+    <button id="restartPauseButton">RESTART LEVEL</button>
+    <button id="pauseSettingsButton">SETTINGS</button>
+    <button id="pauseMenuButton">MAIN MENU</button>
+</div>
+    <button id="soundButton">🔊 SOUND ON</button>
+    <button id="nextLevelButton" style="display: none;">NEXT LEVEL</button>
+</div>
+
 
     <script src="game.js"></script>
 
