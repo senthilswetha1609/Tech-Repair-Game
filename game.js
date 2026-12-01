@@ -206,6 +206,50 @@ window.addEventListener("keydown", event => {
 window.addEventListener("keyup", event => {
     keys[event.code] = false;
 });
+// MOBILE TOUCH CONTROLS
+
+const leftBtn = document.getElementById("leftBtn");
+const rightBtn = document.getElementById("rightBtn");
+const jumpBtn = document.getElementById("jumpBtn");
+
+leftBtn.addEventListener("pointerdown", event => {
+    event.preventDefault();
+    keys["ArrowLeft"] = true;
+});
+
+leftBtn.addEventListener("pointerup", () => {
+    keys["ArrowLeft"] = false;
+});
+
+leftBtn.addEventListener("pointerleave", () => {
+    keys["ArrowLeft"] = false;
+});
+
+rightBtn.addEventListener("pointerdown", event => {
+    event.preventDefault();
+    keys["ArrowRight"] = true;
+});
+
+rightBtn.addEventListener("pointerup", () => {
+    keys["ArrowRight"] = false;
+});
+
+rightBtn.addEventListener("pointerleave", () => {
+    keys["ArrowRight"] = false;
+});
+
+jumpBtn.addEventListener("pointerdown", event => {
+    event.preventDefault();
+    keys["Space"] = true;
+});
+
+jumpBtn.addEventListener("pointerup", () => {
+    keys["Space"] = false;
+});
+
+jumpBtn.addEventListener("pointerleave", () => {
+    keys["Space"] = false;
+});
 
 
 function startLevel(selectedLevel) {

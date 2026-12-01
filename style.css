@@ -504,3 +504,28 @@ canvas {
 #pausePanel button:hover {
     box-shadow: 0 0 15px #00d9ff;
 }
+#mobileControls {
+    display: none;
+    justify-content: center;
+    align-items: center;
+    gap: 15px;
+    padding: 12px;
+}
+
+#mobileControls button {
+    width: 65px;
+    height: 55px;
+    font-size: 22px;
+    font-weight: bold;
+    color: white;
+    background: #087ca8;
+    border: 2px solid #00eaff;
+    border-radius: 12px;
+    touch-action: none;
+}
+
+@media (max-width: 768px) {
+    #mobileControls {
+        display: flex;
+    }
+}
