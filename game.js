@@ -213,6 +213,17 @@ document.getElementById("nextLevelButton").onclick = () => {
 // KEYBOARD CONTROLS
 
 window.addEventListener("keydown", event => {
+
+    const activeElement = document.activeElement;
+
+    if (
+        activeElement.tagName === "INPUT" ||
+        activeElement.tagName === "TEXTAREA" ||
+        activeElement.isContentEditable
+    ) {
+        return;
+    }
+
     keys[event.code] = true;
 
     if ([
@@ -294,6 +305,10 @@ jumpBtn.addEventListener("pointerleave", () => {
 
 
 function startLevel(selectedLevel) {
+    // Allow only five levels
+    if (!Number.isInteger(selectedLevel) || selectedLevel < 1 || selectedLevel > 5) {
+        return;
+    }
     cancelAnimationFrame(animationId);
 
     level = selectedLevel;
@@ -647,11 +662,14 @@ function update() {
     const completionPanel = document.getElementById("completionPanel");
 
     completionPanel.style.display = "block";
-    document.getElementById("completionNextButton").style.display =
-    level < 50 ? "inline-block" : "none";
 
-    document.getElementById("completedLevelText").textContent =
-        "Level " + level + " completed!";
+document.getElementById("completionNextButton").style.display =
+    level < 5 ? "inline-block" : "none";
+
+document.getElementById("completedLevelText").textContent =
+    level === 5
+        ? "All 5 levels completed! You won!"
+        : "Level " + level + " completed!";
 
     document.getElementById("completedScoreText").textContent =
         "Your Score: " + score;
@@ -1024,8 +1042,8 @@ function drawEndScreen() {
     ctx.fillText("Use MAIN MENU to play again", 400, 315);
 
     const nextButton = document.getElementById("nextLevelButton");
-if (gameState === "won" && level < 50)  {
-    nextButton.style.display = "inline-block";
+if (gameState === "won" && level < 5) {
+        nextButton.style.display = "inline-block";
     nextButton.textContent = "NEXT LEVEL";
 } else {
     nextButton.style.display = "none";
@@ -1059,7 +1077,7 @@ function gameLoop() {
 }
 
 document.getElementById("completionNextButton").onclick = () => {
-    if (level < 50) {
+    if (level < 5) {
         startLevel(level + 1);
     }
 };
