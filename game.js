@@ -161,15 +161,17 @@ pauseButton.addEventListener("click", function () {
         pauseButton.textContent = "PAUSE";
     }
 });
-let unlockedLevel = Number(localStorage.getItem("techRepairUnlockedLevel")) || 1;
-
+let unlockedLevel = Math.min(
+    Number(localStorage.getItem("techRepairUnlockedLevel")) || 1,
+    5
+);
 function renderLevelGrid() {
     const levelGrid = document.getElementById("levelGrid");
 
     levelGrid.innerHTML = "";
 
-    for (let i = 1; i <= 50; i++) {
-        const button = document.createElement("button");
+for (let i = 1; i <= 5; i++) {
+         const button = document.createElement("button");
 
         button.className = "level-button";
 
@@ -188,7 +190,7 @@ function renderLevelGrid() {
 
 renderLevelGrid();
 document.getElementById("nextLevelButton").onclick = () => {
-    if (level < 50) {
+    if (level < 5)  {
         startLevel(level + 1);
     } else {
         showScreen(levelMenu);
@@ -622,12 +624,12 @@ function update() {
 
     document.getElementById("nextLevelButton").style.display = "none";
 
-    if (level >= unlockedLevel && level < 50) {
-        unlockedLevel = level + 1;
-        localStorage.setItem("techRepairUnlockedLevel", unlockedLevel);
-    }
+    if (level >= unlockedLevel && level < 5) {
+    unlockedLevel = level + 1;
+    localStorage.setItem("techRepairUnlockedLevel", unlockedLevel);
+}
 
-    renderLevelGrid();
+renderLevelGrid();
 }
 
 if (health <= 0) {
