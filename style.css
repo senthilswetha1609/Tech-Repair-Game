@@ -559,3 +559,25 @@ canvas {
     -webkit-tap-highlight-color: transparent;
     transition: transform 0.12s ease, background 0.12s ease;
 }
+/* KEYBOARD CONTROLS GUIDE */
+
+#keyboardControls {
+    margin: 15px auto;
+    padding: 12px;
+    max-width: 350px;
+    background: rgba(0, 234, 255, 0.08);
+    border: 1px solid #00eaff;
+    border-radius: 12px;
+    color: #ffffff;
+    box-shadow: 0 0 12px rgba(0, 234, 255, 0.2);
+}
+
+#keyboardControls p {
+    margin: 6px 0;
+    font-size: 14px;
+}
+
+#keyboardControls strong {
+    color: #00eaff;
+    font-size: 16px;
+}
