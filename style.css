@@ -544,3 +544,18 @@ canvas {
     -webkit-tap-highlight-color: transparent;
     transition: transform 0.12s ease, background 0.12s ease;
 }
+/* MOBILE BUTTON TOUCH FEEDBACK */
+
+#mobileControls button:active {
+    transform: scale(0.90);
+    background: #00e5ff;
+    color: #071322;
+    box-shadow: 0 0 25px #00e5ff;
+}
+
+#mobileControls button {
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-tap-highlight-color: transparent;
+    transition: transform 0.12s ease, background 0.12s ease;
+}
