@@ -151,6 +151,19 @@ document.getElementById("menuButton").onclick = () => {
     showScreen(mainMenu);
 };
 const pauseButton = document.getElementById("pauseButton");
+// KEYBOARD PAUSE CONTROL
+
+window.addEventListener("keydown", function (event) {
+    if (event.code === "KeyP") {
+        if (gameState === "playing") {
+            gameState = "paused";
+            pauseButton.textContent = "RESUME";
+        } else if (gameState === "paused") {
+            gameState = "playing";
+            pauseButton.textContent = "PAUSE";
+        }
+    }
+});
 
 pauseButton.addEventListener("click", function () {
     if (gameState === "playing") {
