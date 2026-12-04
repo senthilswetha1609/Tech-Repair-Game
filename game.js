@@ -214,10 +214,25 @@ const leftBtn = document.getElementById("leftBtn");
 const rightBtn = document.getElementById("rightBtn");
 const jumpBtn = document.getElementById("jumpBtn");
 
-leftBtn.addEventListener("pointerdown", event => {
-    event.preventDefault();
-    keys["ArrowLeft"] = true;
-});
+function setupMobileButton(button, key) {
+    button.addEventListener("pointerdown", event => {
+        event.preventDefault();
+        button.setPointerCapture(event.pointerId);
+        keys[key] = true;
+    });
+
+    function releaseButton() {
+        keys[key] = false;
+    }
+
+    button.addEventListener("pointerup", releaseButton);
+    button.addEventListener("pointercancel", releaseButton);
+    button.addEventListener("lostpointercapture", releaseButton);
+}
+
+setupMobileButton(leftBtn, "ArrowLeft");
+setupMobileButton(rightBtn, "ArrowRight");
+setupMobileButton(jumpBtn, "Space");
 
 leftBtn.addEventListener("pointerup", () => {
     keys["ArrowLeft"] = false;
