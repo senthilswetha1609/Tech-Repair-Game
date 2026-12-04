@@ -581,69 +581,14 @@ canvas {
     color: #00eaff;
     font-size: 16px;
 }
-/* GAME OBJECTIVE */
 
-#gameObjective {
-    max-width: 400px;
-    margin: 20px auto;
-    padding: 15px;
-    background: rgba(0, 234, 255, 0.08);
-    border: 1px solid #00eaff;
-    border-radius: 12px;
-    box-shadow: 0 0 15px rgba(0, 234, 255, 0.2);
-}
 
-#gameObjective h3 {
-    color: #00eaff;
-    margin-bottom: 10px;
-}
-
-#gameObjective p {
-    font-size: 14px;
-    margin: 7px 0;
-    line-height: 1.5;
-}
-/* GAME TIPS */
-
-#gameTips {
-    max-width: 400px;
-    margin: 15px auto;
-    padding: 15px;
-    background: rgba(255, 200, 0, 0.07);
-    border: 1px solid #ffc800;
-    border-radius: 12px;
-    box-shadow: 0 0 15px rgba(255, 200, 0, 0.15);
-}
-
-#gameTips h3 {
-    color: #ffc800;
-    margin-bottom: 10px;
-}
-
-#gameTips p {
-    font-size: 14px;
-    margin: 7px 0;
-    line-height: 1.5;
-}
 /* MOBILE MAIN MENU LAYOUT */
 
 @media screen and (max-width: 600px) {
     #mainMenu {
         padding: 15px;
         width: 100%;
-    }
-
-    #gameObjective,
-    #gameTips {
-        width: 95%;
-        max-width: 400px;
-        padding: 12px;
-        margin: 12px auto;
-    }
-
-    #gameObjective p,
-    #gameTips p {
-        font-size: 13px;
     }
 
     #mainMenu h1 {
