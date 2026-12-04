@@ -625,3 +625,28 @@ canvas {
     margin: 7px 0;
     line-height: 1.5;
 }
+/* MOBILE MAIN MENU LAYOUT */
+
+@media screen and (max-width: 600px) {
+    #mainMenu {
+        padding: 15px;
+        width: 100%;
+    }
+
+    #gameObjective,
+    #gameTips {
+        width: 95%;
+        max-width: 400px;
+        padding: 12px;
+        margin: 12px auto;
+    }
+
+    #gameObjective p,
+    #gameTips p {
+        font-size: 13px;
+    }
+
+    #mainMenu h1 {
+        font-size: 28px;
+    }
+}
