@@ -197,10 +197,21 @@ document.getElementById("nextLevelButton").onclick = () => {
     }
 };
 
+// KEYBOARD CONTROLS
+
 window.addEventListener("keydown", event => {
     keys[event.code] = true;
 
-    if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Space"].includes(event.code)) {
+    if ([
+        "ArrowUp",
+        "ArrowDown",
+        "ArrowLeft",
+        "ArrowRight",
+        "Space",
+        "KeyW",
+        "KeyA",
+        "KeyD"
+    ].includes(event.code)) {
         event.preventDefault();
     }
 });
