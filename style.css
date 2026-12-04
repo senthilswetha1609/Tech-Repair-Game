@@ -603,3 +603,25 @@ canvas {
     margin: 7px 0;
     line-height: 1.5;
 }
+/* GAME TIPS */
+
+#gameTips {
+    max-width: 400px;
+    margin: 15px auto;
+    padding: 15px;
+    background: rgba(255, 200, 0, 0.07);
+    border: 1px solid #ffc800;
+    border-radius: 12px;
+    box-shadow: 0 0 15px rgba(255, 200, 0, 0.15);
+}
+
+#gameTips h3 {
+    color: #ffc800;
+    margin-bottom: 10px;
+}
+
+#gameTips p {
+    font-size: 14px;
+    margin: 7px 0;
+    line-height: 1.5;
+}
