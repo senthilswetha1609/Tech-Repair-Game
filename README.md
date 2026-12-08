@@ -41,7 +41,8 @@ Tech Repair Game is a platformer where players take the role of a Tech Repair Ag
 ## 🎮 Controls
 
 **Laptop:**
-- A / D or Arrow Keys – Move.
+- A  -  moves right .  
+- d  -  moves let .
 - SPACE / W / Arrow Up – Jump.
 
 **Mobile:**
